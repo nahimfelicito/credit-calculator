@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Crédito Hipotecario UVA</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --surface-color: #ffffff;
+            --text-primary: #111827;
+            --text-secondary: #4b5563;
+            --border-color: #e5e7eb;
+            --accent-blue: #185FA5;
+            --accent-green: #3B6D11;
+            --font-family: system-ui, -apple-system, sans-serif;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #111827;
+                --surface-color: #1f2937;
+                --text-primary: #f9fafb;
+                --text-secondary: #9ca3af;
+                --border-color: #374151;
+            }
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 40px; /* Separación real entre pasos */
+        }
+
+        /* Configuration Card Styles */
+        .config-section {
+            background: var(--surface-color);
+            padding: 40px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            margin: 0; /* Reset margin to use gap from parent */
+        }
+
+        .config-section:not(.collapsed) {
+            border-top: 6px solid var(--accent-blue);
+        }
+
+        .config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 10px;
+        }
+
+        .config-header h2 { 
+            margin: 0; 
+            font-size: 1.6rem; 
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 30px;
+            margin-top: 35px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(0,0,0,0.02);
+            border-radius: 10px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .input-group:focus-within {
+            background: var(--surface-color);
+            border-color: rgba(24, 95, 165, 0.2);
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--surface-color);
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 4px 12px rgba(24, 95, 165, 0.1);
+        }
+
+        .toggle-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-color);
+            border-radius: 50%;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .collapsed .config-grid { display: none; }
+        .collapsed .toggle-icon { transform: rotate(-90deg); }
+
+        /* Main Content Styles */
+        .card { 
+            background: var(--surface-color); 
+            padding: 35px; 
+            border-radius: var(--radius); 
+            box-shadow: var(--shadow); 
+            border: 1px solid var(--border-color);
+        }
+        
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 30px;
+            font-size: 1.6rem;
+            border-left: 5px solid var(--accent-blue);
+            padding-left: 15px;
+        }
+
+        .grid-metrics, .grid-cards { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+            gap: 25px; 
+        }
+        .metric { display: flex; flex-direction: column; }
+        .metric-label { font-size: 0.85em; color: var(--text-secondary); }
+        .metric-value { font-size: 24px; font-weight: bold; }
+        .pill { border: none; background: var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 999px; cursor: pointer; transition: background 0.2s;}
+        .pill.active { background: var(--accent-blue); color: white; }
+        .pill:hover:not(.active) { background: var(--text-secondary); color: white; }
+        .bna-card { border: 2px solid var(--accent-blue); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 0.9em; }
+        th { background: var(--surface-color); position: sticky; top: 0; z-index: 10; }
+        tbody tr:hover { background-color: var(--bg-color); }
+        .table-container { max-height: 400px; overflow-y: auto; }
+        .tabs { margin-bottom: 10px; border-bottom: 1px solid var(--border-color); display: flex; gap: 10px; }
+        .tab { background: none; border: none; padding: 10px 15px; cursor: pointer; color: var(--text-secondary); border-bottom: 2px solid transparent; font-weight: bold; }
+        .tab.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
+
+        .timeline { display: flex; justify-content: space-between; position: relative; margin: 30px 0; padding: 0 10px; }
+        .timeline::before { content: ''; position: absolute; top: 12px; left: 20px; right: 20px; height: 2px; background: var(--border-color); z-index: 1; }
+        .timeline-step { position: relative; z-index: 2; text-align: center; width: 25%; }
+        .timeline-dot { width: 24px; height: 24px; background: var(--accent-blue); border-radius: 50%; margin: 0 auto 10px; border: 4px solid var(--surface-color); }
+        .timeline-content h4 { margin: 0 0 5px 0; font-size: 0.9em; }
+        .timeline-content p { margin: 0; font-size: 0.8em; color: var(--text-secondary); }
+
+        .viability-panel { padding: 15px; border-radius: 8px; margin-top: 20px; }
+        .viability-ok { background-color: rgba(59, 109, 17, 0.1); border: 1px solid var(--accent-green); }
+        .viability-warn { background-color: rgba(225, 29, 72, 0.1); border: 1px solid #e11d48; }
+
+        .recommendation-card { background: linear-gradient(135deg, var(--accent-blue) 0%, #0d4278 100%); color: white; }
+        .recommendation-card h2, .recommendation-card p { color: white; }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <main class="main-content">
+            <!-- Paso 0: Configuración -->
+            <section class="config-section" id="config-section">
+                <div class="config-header" onclick="document.getElementById('config-section').classList.toggle('collapsed')">
+                    <h2>⚙️ Paso 0: Configurar mi caso</h2>
+                    <span class="toggle-icon">▾</span>
+                </div>
+                
+                <div class="config-grid">
+                    <div class="input-group">
+                        <label>Superficie (m²)</label>
+                        <input type="number" id="superficie" value="150">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Costo por m² (USD)</label>
+                        <input type="number" id="costo_m2" value="1000">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Costo de construcción (USD)</label>
+                        <input type="number" id="costo_construccion" value="150000">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Ahorro propio disponible (USD)</label>
+                        <input type="number" id="ahorro_propio" value="48000">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Ahorro mensual pareja (USD)</label>
+                        <input type="number" id="ahorro_mensual" value="2000">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Meses hasta inicio de obra</label>
+                        <input type="number" id="meses_inicio" value="9">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Ahorro inicio de obra (USD)</label>
+                        <input type="number" id="ahorro_inicio_obra" value="66000">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Ingreso familiar mensual (ARS)</label>
+                        <input type="number" id="ingreso_familiar" value="6000000">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Tipo de cambio (ARS/USD)</label>
+                        <input type="number" id="tipo_cambio" value="1395">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Valor UVA actual (ARS)</label>
+                        <input type="number" id="valor_uva" value="1826" step="0.01">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Plazo del crédito (Años)</label>
+                        <input type="number" id="plazo_anios" value="20">
+                    </div>
+                </div>
+            </section>
+            <section id="resumen" class="card">
+                <h2>1. Resumen del Proyecto</h2>
+                <div class="grid-metrics" id="resumen-metrics"></div>
+            </section>
+            
+            <section id="comparativa" class="card">
+                <h2>2. Comparativa de Opciones</h2>
+                <div class="grid-cards" id="comparativa-cards">
+                    <div class="card bna-card">
+                        <h3>⭐ BNA UVA + Haberes</h3>
+                        <p><strong>Tasa:</strong> 6% TNA + UVA</p>
+                        <p><strong>Tope:</strong> Opción tope CVS (8% TNA)</p>
+                        <p><strong>Monto Max:</strong> 157.500 UVAs</p>
+                        <p><strong>Pros:</strong> Tope CVS brinda seguridad ante saltos inflacionarios. Tasa más baja del mercado.</p>
+                        <p><strong>Veredicto:</strong> Opción recomendada.</p>
+                    </div>
+                    <div class="card">
+                        <h3>🏠 IPV Mendoza "Construyo"</h3>
+                        <p><strong>Tasa:</strong> 0-4% + CVS</p>
+                        <p><strong>Monto Max:</strong> ARS 106.600.000</p>
+                        <p><strong>Requisito:</strong> Ahorro previo 15%</p>
+                        <p><strong>Contras:</strong> Límite de 140m² y monto máximo en pesos puede quedarse corto por inflación de obra.</p>
+                        <p><strong>Veredicto:</strong> Excelente si encuadrás.</p>
+                    </div>
+                    <div class="card">
+                        <h3>🏦 BBVA Argentina UVA</h3>
+                        <p><strong>Tasa:</strong> ~9,9% TNA + UVA</p>
+                        <p><strong>Monto Max:</strong> Sin límite fijo</p>
+                        <p><strong>Requisito:</strong> Menos burocracia</p>
+                        <p><strong>Contras:</strong> Tasa muy alta comparada con BNA, sin tope CVS.</p>
+                        <p><strong>Veredicto:</strong> Plan B si BNA rebota.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="timing" class="card">
+                <h2>3. Plan de Timing</h2>
+                <div class="timeline">
+                    <div class="timeline-step">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <h4>Hoy</h4>
+                            <p>Abrir cuenta BNA y derivar sueldo</p>
+                        </div>
+                    </div>
+                    <div class="timeline-step">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <h4>Oct-Dic 2026</h4>
+                            <p>Pre-aprobación y armado de carpeta</p>
+                        </div>
+                    </div>
+                    <div class="timeline-step">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <h4>Dic 26 - Ene 27</h4>
+                            <p>Solicitud formal</p>
+                        </div>
+                    </div>
+                    <div class="timeline-step">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <h4>2027</h4>
+                            <p>Construcción y desembolsos</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="simulador" class="card">
+                <h2>4. Simulador de Inflación y Salarios</h2>
+                
+                <div class="escenarios" style="margin-bottom: 20px; display:flex; gap:10px; flex-wrap: wrap;">
+                    <button class="pill" data-inf="21" data-sal="22">Optimista</button>
+                    <button class="pill active" data-inf="35" data-sal="25">Base REM 2026</button>
+                    <button class="pill" data-inf="60" data-sal="35">Aceleración</button>
+                    <button class="pill" data-inf="110" data-sal="50">Crisis 2019</button>
+                </div>
+
+                <div class="sliders" style="margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <label>Inflación Anual: <span id="val_inflacion">35</span>%</label>
+                        <input type="range" id="slider_inflacion" min="10" max="150" value="35" style="width:100%">
+                    </div>
+                    <div>
+                        <label>Aumento Salarial Anual: <span id="val_salario">25</span>%</label>
+                        <input type="range" id="slider_salario" min="5" max="150" value="25" style="width:100%">
+                    </div>
+                </div>
+                
+                <div id="viabilidad-panel" class="viability-panel"></div>
+
+                <div class="chart-container" style="position: relative; height:40vh; width:100%; margin-top: 20px;">
+                    <canvas id="projectionChart"></canvas>
+                </div>
+            </section>
+            
+            <section id="tabla-cuotas" class="card">
+                <h2>5. Tabla de Primeras 24 Cuotas (BNA)</h2>
+                <div class="tabs">
+                    <button class="tab" data-target="uva">En UVAs</button>
+                    <button class="tab active" data-target="ars">En Pesos (Proyectado)</button>
+                    <button class="tab" data-target="usd">En USD (Referencia)</button>
+                </div>
+                <div class="table-container">
+                    <table id="table-content">
+                        <thead>
+                            <tr id="table-header"></tr>
+                        </thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card recommendation-card">
+                <h2>6. Recomendación Estratégica</h2>
+                <p>Basado en tu perfil, recomendamos solicitar un monto de <strong><span id="reco-uvas"></span> UVAs</strong> en el Banco Nación. El topeo por CVS es <strong>imprescindible</strong> para proteger tu economía familiar frente a escenarios de aceleración inflacionaria donde el salario pierde poder adquisitivo.</p>
+                <p>Se sugiere mantener un fondo de emergencia equivalente a <strong>6 meses de cuota (<span id="reco-fondo"></span>)</strong> para eventualidades y destinar excedentes de ahorro a cancelaciones anticipadas para reducir plazo, no cuota.</p>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        const formatMoney = (val, currency = '') => {
+            return currency + ' ' + val.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        };
+
+        const getState = () => {
+            const costUsd = parseFloat(document.getElementById('costo_construccion').value) || 0;
+            const m2 = parseFloat(document.getElementById('superficie').value) || 0;
+            const costM2 = parseFloat(document.getElementById('costo_m2').value) || 0;
+            const savingsUsd = parseFloat(document.getElementById('ahorro_propio').value) || 0;
+            const monthlySavings = parseFloat(document.getElementById('ahorro_mensual').value) || 0;
+            const monthsToStart = parseFloat(document.getElementById('meses_inicio').value) || 0;
+            const totalSavingsStart = parseFloat(document.getElementById('ahorro_inicio_obra').value) || 0;
+            
+            const incomeArs = parseFloat(document.getElementById('ingreso_familiar').value) || 0;
+            const fx = parseFloat(document.getElementById('tipo_cambio').value) || 1;
+            const uvaVal = parseFloat(document.getElementById('valor_uva').value) || 1;
+            const years = parseFloat(document.getElementById('plazo_anios').value) || 1;
+            
+            const infAnnual = parseFloat(document.getElementById('slider_inflacion').value) || 0;
+            const salAnnual = parseFloat(document.getElementById('slider_salario').value) || 0;
+
+            const gapUsd = costUsd - totalSavingsStart;
+            const gapArs = gapUsd * fx;
+            const gapUvas = gapArs / uvaVal;
+            const months = years * 12;
+
+            return {
+                costUsd, m2, costM2, savingsUsd, monthlySavings, monthsToStart, incomeArs, fx, uvaVal, years,
+                infAnnual, salAnnual, totalSavingsStart, gapUsd, gapArs, gapUvas, months
+            };
+        };
+
+        const calcPMT = (rate, nper, pv) => {
+            if (rate === 0) return pv / nper;
+            return pv * (rate * Math.pow(1 + rate, nper)) / (Math.pow(1 + rate, nper) - 1);
+        };
+
+        const updateResumen = (state) => {
+            const maxUvasBna = 157500;
+            const rateBna = 0.06 / 12;
+            let requestedUvas = Math.max(0, state.gapUvas);
+            if (requestedUvas > maxUvasBna) requestedUvas = maxUvasBna; // Cap at BNA max
+            
+            const pmtUvas = calcPMT(rateBna, state.months, requestedUvas);
+            const pmtArs = pmtUvas * state.uvaVal;
+            const pctIncome = state.incomeArs > 0 ? (pmtArs / state.incomeArs) * 100 : 0;
+
+            const html = `
+                <div class="metric"><span class="metric-label">Costo Total Obra</span><span class="metric-value">${formatMoney(state.costUsd, 'USD')}</span></div>
+                <div class="metric"><span class="metric-label">Superficie / Costo m²</span><span class="metric-value">${state.m2} m² / ${formatMoney(state.costM2, 'USD')}</span></div>
+                <div class="metric"><span class="metric-label">Ahorro a Inicio</span><span class="metric-value">${formatMoney(state.totalSavingsStart, 'USD')}</span></div>
+                <div class="metric"><span class="metric-label">% Cubierto</span><span class="metric-value">${state.costUsd > 0 ? ((state.totalSavingsStart/state.costUsd)*100).toFixed(1) : 0}%</span></div>
+                <div class="metric"><span class="metric-label">Cuota Inicial Est.</span><span class="metric-value">${formatMoney(pmtArs, '$')}</span></div>
+                <div class="metric"><span class="metric-label">% del Ingreso</span><span class="metric-value" style="color: ${pctIncome > 25 ? '#e11d48' : 'inherit'}">${pctIncome.toFixed(1)}%</span></div>
+            `;
+            document.getElementById('resumen-metrics').innerHTML = html;
+            
+            // Dynamic IPV Card Update
+            const ipvCard = document.querySelector('#comparativa-cards .card:nth-child(2)');
+            if (state.m2 > 140) {
+                ipvCard.style.opacity = '0.6';
+                ipvCard.style.border = '1px solid #e11d48';
+                ipvCard.querySelector('p:last-of-type').innerHTML = '<strong style="color:#e11d48">Veredicto: No califica (excede 140m²)</strong>';
+            } else {
+                ipvCard.style.opacity = '1';
+                ipvCard.style.border = '1px solid var(--border-color)';
+                ipvCard.querySelector('p:last-of-type').innerHTML = '<strong>Veredicto:</strong> Excelente si encuadrás.';
+            }
+
+            return { requestedUvas, pmtUvas, pctIncome, pmtArs };
+        };
+
+        let chartInstance = null;
+        let tableData = [];
+        let activeTab = 'ars';
+
+        const updateProjectionsAndChart = (state, pmtUvas, pctIncome) => {
+            const infMonthly = Math.pow(1 + state.infAnnual / 100, 1/12) - 1;
+            const salMonthly = Math.pow(1 + state.salAnnual / 100, 1/12) - 1;
+            
+            let labels = [];
+            let dataUva = [];
+            let dataCvs = [];
+            tableData = [];
+            
+            let currentIncome = state.incomeArs;
+            let currentUvaVal = state.uvaVal;
+            let balanceUvas = state.requestedUvas;
+            const rateBna = 0.06 / 12;
+
+            for(let m=1; m<=24; m++) {
+                labels.push(`Mes ${m}`);
+                
+                currentIncome *= (1 + salMonthly);
+                currentUvaVal *= (1 + infMonthly);
+                
+                const cuotaArsPura = pmtUvas * currentUvaVal;
+                const pctPura = (cuotaArsPura / currentIncome) * 100;
+                dataUva.push(pctPura);
+                
+                // CVS Topping logic: cap growth to CVS (represented by salary growth here)
+                const cuotaTopeada = pmtUvas * state.uvaVal * Math.pow(1 + salMonthly, m);
+                const effectiveCuota = state.infAnnual > state.salAnnual ? cuotaTopeada : cuotaArsPura;
+                const pctCvs = (effectiveCuota / currentIncome) * 100;
+                dataCvs.push(pctCvs);
+
+                // Table Math
+                const interestUvas = balanceUvas * rateBna;
+                const amortizationUvas = pmtUvas - interestUvas;
+                balanceUvas -= amortizationUvas;
+
+                tableData.push({
+                    month: m,
+                    cuotaUva: pmtUvas,
+                    amortUva: amortizationUvas,
+                    intUva: interestUvas,
+                    saldoUva: balanceUvas > 0 ? balanceUvas : 0,
+                    uvaVal: currentUvaVal,
+                    cuotaArsPura: cuotaArsPura,
+                    cuotaArsCvs: effectiveCuota,
+                    income: currentIncome,
+                    cuotaUsd: cuotaArsPura / state.fx // Simplified assuming flat FX for USD projection
+                });
+            }
+
+            const ctx = document.getElementById('projectionChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+            
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: '% Ingreso (Sin Tope)', data: dataUva, borderColor: '#e11d48', backgroundColor: 'transparent', borderDash: [5, 5], tension: 0.1 },
+                        { label: '% Ingreso (Tope CVS)', data: dataCvs, borderColor: '#3B6D11', backgroundColor: 'transparent', tension: 0.1, borderWidth: 3 }
+                    ]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: { callbacks: { label: (ctx) => ctx.dataset.label + ': ' + ctx.raw.toFixed(1) + '%' } }
+                    },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            max: Math.max(50, Math.max(...dataUva) + 5),
+                            title: { display: true, text: '% del Ingreso Familiar' }
+                        } 
+                    } 
+                }
+            });
+
+            // Viability Panel Update
+            const panel = document.getElementById('viability-panel');
+            const maxCuotaPermitida = state.incomeArs * 0.25;
+            const maxUvasPosibles = maxCuotaPermitida / state.uvaVal / (rateBna / (1 - Math.pow(1 + rateBna, -state.months)));
+
+            if (pctIncome <= 25) {
+                panel.className = 'viability-panel viability-ok';
+                panel.innerHTML = `
+                    <h3 style="margin-top:0; color:var(--accent-green)">✅ Calificás para el crédito</h3>
+                    <p>La cuota representa el <strong>${pctIncome.toFixed(1)}%</strong> de tus ingresos (límite 25%).</p>
+                    <p>Tenés margen para pedir hasta <strong>${formatMoney(maxUvasPosibles, 'UVA')}</strong> máximas teóricas.</p>
+                `;
+            } else {
+                panel.className = 'viability-panel viability-warn';
+                panel.innerHTML = `
+                    <h3 style="margin-top:0; color:#e11d48">⚠️ Riesgo de calificación</h3>
+                    <p>La cuota estimada (${pctIncome.toFixed(1)}%) supera el límite del 25% de tu ingreso.</p>
+                    <p>Monto máximo que podés solicitar con este ingreso: <strong>${formatMoney(maxUvasPosibles, 'UVA')}</strong>.</p>
+                `;
+            }
+
+            renderTable();
+        };
+
+        const renderTable = () => {
+            const header = document.getElementById('table-header');
+            const body = document.getElementById('table-body');
+            if (!header || !body) return;
+            
+            if (activeTab === 'uva') {
+                header.innerHTML = `<th>Mes</th><th>Cuota (UVA)</th><th>Amortización (UVA)</th><th>Interés (UVA)</th><th>Saldo Capital (UVA)</th>`;
+                body.innerHTML = tableData.map(d => `
+                    <tr>
+                        <td>${d.month}</td>
+                        <td>${formatMoney(d.cuotaUva)}</td>
+                        <td>${formatMoney(d.amortUva)}</td>
+                        <td>${formatMoney(d.intUva)}</td>
+                        <td>${formatMoney(d.saldoUva)}</td>
+                    </tr>
+                `).join('');
+            } else if (activeTab === 'ars') {
+                header.innerHTML = `<th>Mes</th><th>Valor UVA Est. ($)</th><th>Cuota Pura ($)</th><th>Cuota Tope CVS ($)</th><th>Ingreso Est. ($)</th>`;
+                body.innerHTML = tableData.map(d => `
+                    <tr>
+                        <td>${d.month}</td>
+                        <td>${formatMoney(d.uvaVal, '$')}</td>
+                        <td>${formatMoney(d.cuotaArsPura, '$')}</td>
+                        <td style="font-weight:bold; color:var(--accent-green)">${formatMoney(d.cuotaArsCvs, '$')}</td>
+                        <td>${formatMoney(d.income, '$')}</td>
+                    </tr>
+                `).join('');
+            } else {
+                header.innerHTML = `<th>Mes</th><th>Cuota Ref. (USD)</th>`;
+                body.innerHTML = tableData.map(d => `
+                    <tr>
+                        <td>${d.month}</td>
+                        <td>${formatMoney(d.cuotaUsd, 'USD')}</td>
+                    </tr>
+                `).join('');
+            }
+        };
+
+        const updateRecommendation = (requestedUvas, pmtArs) => {
+            document.getElementById('reco-uvas').innerText = formatMoney(requestedUvas);
+            document.getElementById('reco-fondo').innerText = formatMoney(pmtArs * 6, '$');
+        };
+
+        const calculateAll = () => {
+            const state = getState();
+            const { requestedUvas, pmtUvas, pctIncome, pmtArs } = updateResumen(state);
+            state.requestedUvas = requestedUvas;
+            
+            document.getElementById('val_inflacion').innerText = state.infAnnual;
+            document.getElementById('val_salario').innerText = state.salAnnual;
+            
+            updateProjectionsAndChart(state, pmtUvas, pctIncome);
+            updateRecommendation(requestedUvas, pmtArs);
+        };
+
+        // Helper to update starting savings based on formula
+        const syncSavings = () => {
+            const initial = parseFloat(document.getElementById('ahorro_propio').value) || 0;
+            const monthly = parseFloat(document.getElementById('ahorro_mensual').value) || 0;
+            const months = parseFloat(document.getElementById('meses_inicio').value) || 0;
+            document.getElementById('ahorro_inicio_obra').value = (initial + (monthly * months)).toFixed(0);
+        };
+
+        // Event Listeners for inputs
+        document.getElementById('superficie').addEventListener('input', (e) => {
+            const m2 = parseFloat(e.target.value) || 0;
+            const costM2 = parseFloat(document.getElementById('costo_m2').value) || 0;
+            document.getElementById('costo_construccion').value = (m2 * costM2).toFixed(0);
+            calculateAll();
+        });
+
+        document.getElementById('costo_m2').addEventListener('input', (e) => {
+            const costM2 = parseFloat(e.target.value) || 0;
+            const m2 = parseFloat(document.getElementById('superficie').value) || 0;
+            document.getElementById('costo_construccion').value = (m2 * costM2).toFixed(0);
+            calculateAll();
+        });
+
+        document.getElementById('costo_construccion').addEventListener('input', (e) => {
+            const total = parseFloat(e.target.value) || 0;
+            const m2 = parseFloat(document.getElementById('superficie').value) || 0;
+            if (m2 > 0) {
+                document.getElementById('costo_m2').value = (total / m2).toFixed(0);
+            }
+            calculateAll();
+        });
+
+        document.getElementById('ahorro_propio').addEventListener('input', () => { syncSavings(); calculateAll(); });
+        document.getElementById('ahorro_mensual').addEventListener('input', () => { syncSavings(); calculateAll(); });
+        document.getElementById('meses_inicio').addEventListener('input', () => { syncSavings(); calculateAll(); });
+        document.getElementById('ahorro_inicio_obra').addEventListener('input', calculateAll);
+
+        // Update all other inputs in the config section
+        document.querySelectorAll('.config-section input:not(#superficie):not(#costo_m2):not(#costo_construccion):not(#ahorro_propio):not(#ahorro_mensual):not(#meses_inicio):not(#ahorro_inicio_obra), .sliders input').forEach(input => {
+            input.addEventListener('input', calculateAll);
+        });
+
+        // Scenario buttons
+        document.querySelectorAll('.escenarios .pill').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.escenarios .pill').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                
+                document.getElementById('slider_inflacion').value = e.target.dataset.inf;
+                document.getElementById('slider_salario').value = e.target.dataset.sal;
+                calculateAll();
+            });
+        });
+
+        // Tabs
+        document.querySelectorAll('.tab').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                activeTab = e.target.dataset.target;
+                renderTable();
+            });
+        });
+
+        // Initial call
+        window.addEventListener('DOMContentLoaded', () => {
+            calculateAll();
+            renderTable(); // Explicitly call to ensure initial render
+        });
+    </script>
+</body>
+</html>
